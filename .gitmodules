@@ -1,3 +1,7 @@
 [submodule "DSAN/prac1cicd"]
 	path = DSAN/prac1cicd
 	url = https://github.com/RobertoAran/login-app-cicd
+[submodule "GameDay"]
+	path = GameDay
+	url = https://github.com/RobertoAran/GameDay2026.git
+	branch = main
