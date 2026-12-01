@@ -1,0 +1,186 @@
+TAREA 4.1 - AULA SEGURA CON AWS (PASOS)
+=======================================
+
+
+FASE 0 - PREPARACIÓN
+--------------------
+1.  Iniciar el Learner Lab y esperar a que se ponga en verde.
+2.  Abrir la consola y comprobar que la región es us-east-1.
+3.  Descargar la clave PEM.
+4.  Copiar las credenciales a la CLI (cambian en cada sesión).
+5.  Comprobar que la CLI está bien autenticada.
+6.  Crear el index.html.
+7.  Mirar mi IP pública (para la regla SSH).
+
+
+FASE 1 - RED (consola)
+----------------------
+1.  Crear la VPC vpc-practica (10.20.0.0/16).
+2.  Activar DNS hostnames en la VPC.
+3.  Crear la subred pública sn-publica (10.20.1.0/24, us-east-1a).
+4.  Crear la subred privada sn-privada (10.20.2.0/24, us-east-1a).
+5.  Activar la IP pública automática solo en sn-publica.
+6.  Crear el Internet Gateway igw-practica.
+7.  Asociar el Internet Gateway a la VPC.
+8.  Crear la tabla de rutas rt-publica en vpc-practica.
+9.  Añadirle la ruta 0.0.0.0/0 hacia el Internet Gateway.
+10. Asociar rt-publica a sn-publica.
+11. Crear la tabla de rutas rt-privada en vpc-practica, sin añadir rutas
+    (solo la local).
+12. Asociar rt-privada a sn-privada.
+13. Crear el grupo de seguridad sgr-web en vpc-practica
+    (¡ojo!, por defecto sale la VPC predeterminada).
+14. Añadirle las reglas de entrada: HTTP (80) desde cualquier sitio y
+    SSH (22) solo desde mi IP.
+15. Crear el grupo de seguridad sgr-privada, también en vpc-practica.
+16. Añadirle las reglas de entrada: SSH (22) e ICMP, las dos con origen sgr-web.
+17. Dejar la salida por defecto en los dos grupos (todo permitido).
+18. Revisar el mapa de recursos de la VPC.
+
+
+FASE 2 - S3, ENDPOINT Y POLÍTICA (consola)
+------------------------------------------
+1.  Crear el bucket practica-<apellido>-<números>, con las ACL desactivadas
+    y el acceso público bloqueado.
+2.  Crear las carpetas public y private (private ANTES de poner la política,
+    porque después no deja crearla desde la consola).
+3.  Subir index.html a public.
+4.  Crear el VPC Endpoint vpce-s3 en vpc-practica: servicio S3, tipo Gateway
+    (no Interface) y política Full access.
+5.  Asociarlo solo a rt-privada.
+6.  Comprobar que en rt-privada aparece la ruta pl-... hacia el endpoint.
+7.  Poner la política del bucket, con el nombre del bucket y el ID del endpoint:
+    - Denegar todo lo que no vaya por HTTPS.
+    - Denegar leer y subir objetos en private si no se entra por el endpoint.
+
+
+FASE 3 - EC2 WEB (consola)
+--------------------------
+1.  Crear la instancia ec2-web (Amazon Linux 2023, t3.micro, clave vockey).
+2.  Ponerla en vpc-practica, subred sn-publica, con IP pública y sgr-web.
+3.  Asignarle el perfil LabInstanceProfile.
+4.  Poner los metadatos en "V2 only" (IMDSv2).
+5.  Pegar el User Data con el nombre del bucket: instala Apache, descarga
+    index.html de S3, rellena los datos de la instancia y arranca Apache.
+6.  Lanzarla y esperar a los 2/2 checks y un minuto más.
+7.  Abrir la web con la IP pública (http, no https).
+    [CAPTURA: web funcionando]
+
+
+ENTRE SESIONES
+--------------
+1.  Al terminar la sesión 1: capturar la web y la política del bucket, y apuntar
+    el nombre del bucket, el ID del endpoint y mi IP pública.
+2.  Guardar index.html, la política y la clave PEM.
+3.  No borrar nada y pulsar End Lab.
+4.  En la sesión 2: iniciar el lab, comprobar la región y renovar las
+    credenciales de la CLI.
+5.  Arrancar ec2-web si está parada y apuntar su nueva IP pública.
+6.  Comprobar que la web sigue funcionando.
+7.  Si ha cambiado mi IP, actualizar la regla SSH de sgr-web.
+8.  Comprobar que siguen el endpoint, la política del bucket y sgr-privada.
+
+
+FASE 4 - EC2 PRIVADA Y PRUEBAS (CLI)
+------------------------------------
+1.  Obtener los IDs de la subred privada, de sgr-privada y de la AMI.
+2.  Crear ud-privada.sh: genera un informe y lo sube a private.
+    No instala nada porque la instancia no tiene Internet.
+3.  Lanzar ec2-privada (Amazon Linux 2023, t3.micro, vockey) en sn-privada con
+    sgr-privada, LabInstanceProfile, IMDSv2 y ese User Data.
+4.  Apuntar su IP privada.
+
+Pruebas:
+5.  Esperar un minuto y comprobar que el informe está en private.
+    [CAPTURA: informe en private]
+6.  Entrar por SSH a ec2-privada desde mi equipo, saltando por ec2-web.
+7.  Desde ec2-privada, comprobar que no hay Internet, pero sí acceso a S3.
+8.  Desde fuera de la VPC, comprobar que public se puede descargar y que
+    el informe de private da AccessDenied.
+    [CAPTURA: AccessDenied]
+9.  Hacer ping desde ec2-web a ec2-privada: debe responder.
+
+Experimento del endpoint:
+10. Desasociar el endpoint de rt-privada y ver que desaparece la ruta pl-...
+11. Comprobar desde ec2-privada que S3 ya no responde (timeout).
+12. Volver a asociarlo y comprobar que S3 funciona otra vez.
+    [CAPTURA: tablas de rutas de las dos subredes, con el endpoint asociado]
+13. Explicar por escrito qué cambió en la tabla de rutas y por qué falló S3.
+
+
+FASE 5 - NACL (consola; por CLI es opcional)
+--------------------------------------------
+1.  Crear la NACL nacl-privada en vpc-practica (al principio deniega todo).
+2.  Añadir las reglas de entrada (todas Allow):
+    - 100: TCP 22 desde 10.20.1.0/24
+    - 110: TCP 1024-65535 desde 0.0.0.0/0
+3.  Añadir las reglas de salida (todas Allow):
+    - 100: TCP 443 hacia 0.0.0.0/0
+    - 110: TCP 1024-65535 hacia 10.20.1.0/24
+4.  Asociar la NACL a sn-privada.
+5.  Comprobar que SSH y S3 siguen funcionando y que el ping ahora falla
+    (no hay regla ICMP en la NACL).
+6.  Quitar la regla 110 de entrada: falla S3, pero SSH sigue funcionando.
+7.  Volver a poner la regla 110 y comprobar que S3 funciona.
+8.  Explicar la diferencia: el SG tiene estado y la NACL no.
+
+
+FASE 6 - CLOUDWATCH (consola + CLI)
+-----------------------------------
+1.  Ver las métricas de ec2-web en la pestaña Monitoring de EC2.
+2.  Comparar en CloudWatch la CPU de las dos instancias.
+3.  Activar la monitorización detallada en ec2-web (por CLI).
+4.  Crear el dashboard aula-segura con dos gráficas de líneas: CPU de las dos
+    instancias y NetworkIn de ec2-web.
+5.  Guardarlo, con rango de 1 hora y refresco de 1 minuto.
+6.  Crear la alarma cpu-alta-ec2-web: media de CPU mayor que 60 %, periodo de
+    1 minuto, 2 de 2 datos, datos ausentes como "good" y sin notificación.
+7.  Esperar a que la alarma esté en OK.
+8.  Entrar por SSH a ec2-web y generar carga de CPU en los dos núcleos.
+9.  Esperar unos 3-5 minutos a que pase a ALARM.
+    [CAPTURA: dashboard y alarma en ALARM]
+10. Parar la carga y comprobar que vuelve a OK.
+11. Opcional: recibir avisos por correo con SNS (hay que confirmar la
+    suscripción).
+12. Opcional: consultar métricas por CLI y enviar los logs de Apache a
+    CloudWatch con el agente.
+
+
+FASE 7 - RETO (solo CLI, todo en reto.sh)
+-----------------------------------------
+1.  Crear la VPC vpc-reto (10.30.0.0/16) y activar DNS hostnames.
+2.  Crear una subred pública (10.30.1.0/24) con IP pública automática.
+3.  Crear el Internet Gateway y asociarlo a la VPC.
+4.  Crear la tabla de rutas, añadir la salida a Internet y asociarla a la subred.
+5.  Crear el grupo de seguridad sgr-reto en vpc-reto: HTTP (80) desde cualquier
+    sitio y SSH (22) solo desde mi IP.
+6.  Lanzar ec2-reto en esa subred con sgr-reto y un User Data que instale
+    Apache y muestre el nombre del host.
+7.  Comprobar que la web responde en la IP pública.
+8.  Borrar el reto (reto_limpieza.sh), volver a lanzar reto.sh y comprobar que
+    lo crea todo sin hacer nada a mano.
+
+
+LIMPIEZA (en este orden, con todas las capturas ya hechas)
+----------------------------------------------------------
+1.  Desactivar la monitorización detallada de ec2-web.
+2.  Terminar ec2-web y ec2-privada, y esperar a que estén en "terminated".
+3.  Borrar la alarma y el dashboard (y el tema SNS y los logs, si los hice).
+4.  Borrar el endpoint vpce-s3.
+5.  Vaciar y borrar el bucket.
+6.  Borrar las dos subredes.
+7.  Borrar nacl-privada, rt-publica y rt-privada.
+8.  Desasociar el Internet Gateway de la VPC y borrarlo.
+9.  Borrar sgr-privada y después sgr-web (la primera usa la segunda).
+10. Borrar vpc-practica.
+11. Borrar todo lo del reto con reto_limpieza.sh: ec2-reto, sgr-reto, subred,
+    Internet Gateway, tabla de rutas y vpc-reto.
+12. Pulsar End Lab.
+
+
+ENTREGA
+-------
+- Las capturas marcadas arriba.
+- ud-privada.sh y reto.sh.
+- Informe de 2 páginas como máximo, con las 12 preguntas respondidas y la
+  tabla comparativa entre consola (GUI) y CLI.
