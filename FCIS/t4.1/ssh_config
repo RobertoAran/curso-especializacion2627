@@ -1,0 +1,11 @@
+Host ec2-web
+    HostName 98.81.120.25
+Host ec2-privada
+    HostName 10.20.2.27
+    ProxyJump ec2-web
+Host *
+    User ec2-user
+    IdentityFile ~/.ssh/labsuser_t41.pem
+    IdentitiesOnly yes
+    LogLevel ERROR
+    StrictHostKeyChecking accept-new
