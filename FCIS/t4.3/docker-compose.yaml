@@ -4,7 +4,11 @@ services:
     container_name: floci
     ports:
       - "4566:4566"
-    environment:
-      FLOCI_SERVICES_IAM_ENFORCEMENT_ENABLED: "true"
     volumes:
       - /var/run/docker.sock:/var/run/docker.sock
+      - floci-data:/app/data
+    environment:
+      FLOCI_SERVICES_IAM_ENFORCEMENT_ENABLED: "true"
+      FLOCI_STORAGE_MODE: "hybrid"
+volumes:
+  floci-data:
