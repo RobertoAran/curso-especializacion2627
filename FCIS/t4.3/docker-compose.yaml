@@ -1,6 +1,6 @@
 services:
   floci:
-    image: floci/floci:latest
+    image: floci/floci:nightly
     container_name: floci
     ports:
       - "4566:4566"
