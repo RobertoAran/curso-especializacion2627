@@ -29,13 +29,19 @@ Casi todo el trabajo se hace sobre **AWS** (AWS Academy Learner Lab) y sobre emu
 
 | Carpeta | Módulo | Contenido destacado |
 |---|---|---|
-| [`FCIS/`](FCIS) | Fundamentos y Configuración Inicial de Servicios en la Nube | Análisis de un centro de datos; VPC pública/privada con bastión, NACL y alarmas CloudWatch (t4.1); IAM y MFA (t4.2, t4.3, con un emulador local en Docker) |
+| [`FCIS/`](FCIS) | Fundamentos y Configuración Inicial de Servicios en la Nube | Análisis de un centro de datos; VPC pública/privada con bastión, NACL y alarmas CloudWatch (T4.1); IAM y MFA (T4.2, T4.3, con un emulador local en Docker) |
 | [`ARN/`](ARN) | _TODO: nombre del módulo_ | Creación de redes públicas, salida a Internet (IGW) y redes público-privadas, con AWS CLI y Boto3 (scripts para crear **y destruir** el entorno) |
-| [`arcn/`](arcn) | _TODO: nombre del módulo_ | Cambio del tipo de instancia EC2, WordPress en dos capas, despliegue automatizado de Webmin y monitorización reproducible de un servidor web |
+| [`ARCN/`](ARCN) | _TODO: nombre del módulo_ | Cambio del tipo de instancia EC2, WordPress en dos capas, despliegue automatizado de Webmin y monitorización reproducible de un servidor web |
 | [`ABDN/`](ABDN) | _TODO: nombre del módulo_ | S3 (introducción, gestión de accesos, web estática), volúmenes EBS con CloudFormation y extras con EFS y Boto3 |
-| [`DSAN/`](DSAN) | _TODO: nombre del módulo_ | Ecosistema con ELB en Boto3, plantillas de CloudFormation, Prometheus, Grafana y un pipeline CI/CD (submódulo) |
-| [`GameDay/`](GameDay) | AWS GameDay | Apuntes de los retos (Network Foundations, Storage Security, Operational Readiness). Es un submódulo |
-| [`Scripts/`](Scripts) | — | Scripts Boto3 sueltos y reutilizables |
+| [`DSAN/`](DSAN) | _TODO: nombre del módulo_ | Ecosistema con ELB en Boto3, plantillas de CloudFormation, Prometheus, Grafana (T3.2) y un pipeline CI/CD (submódulo) |
+| [`gameday/`](gameday) | AWS GameDay | Apuntes de los retos (Network Foundations, Storage Security, Operational Readiness). Es un submódulo |
+| [`scripts/`](scripts) | — | Scripts Boto3 sueltos y reutilizables |
+
+### Convención de nombres
+
+- **Módulos** en mayúsculas: `ABDN`, `ARCN`, `ARN`, `DSAN`, `FCIS`
+- **Tareas** como `T<unidad>.<número>`: por ejemplo, `FCIS/T4.1` es la tarea 1 de la unidad 4
+- **El resto de carpetas** en minúsculas con guiones (`extras/`, `capturas/`, `elb-boto3/`…)
 
 Cada práctica suele traer:
 - la **memoria en PDF** (se puede leer directamente en GitHub) y su fuente `.odt`;
@@ -46,8 +52,8 @@ Cada práctica suele traer:
 
 Este repositorio incluye dos repos aparte como submódulos de Git:
 
-- [`DSAN/prac1cicd`](https://github.com/RobertoAran/login-app-cicd): aplicación de login con CI (ESLint, Stylelint, html-validate, Jest) y CD en GitHub Pages
-- [`GameDay`](https://github.com/RobertoAran/GameDay2026): material del AWS GameDay
+- [`DSAN/cicd-login-app`](https://github.com/RobertoAran/login-app-cicd): aplicación de login con CI (ESLint, Stylelint, html-validate, Jest) y CD en GitHub Pages
+- [`gameday`](https://github.com/RobertoAran/GameDay2026): material del AWS GameDay
 
 Para clonarlo todo:
 
